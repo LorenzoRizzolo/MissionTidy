@@ -1,0 +1,36 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set version from tag
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" Resources/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $GITHUB_RUN_NUMBER" Resources/Info.plist
+      - name: Build app bundle
+        run: ./scripts/build-app.sh
+      - name: Zip
+        run: cd build && ditto -c -k --keepParent MissionTidy.app MissionTidy.zip
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/MissionTidy.zip
+          generate_release_notes: true
+          body: |
+            ## Install
+            1. Download **MissionTidy.zip**, unzip it and move **MissionTidy.app** to `/Applications`.
+            2. The app is not notarized by Apple, so remove the download quarantine once:
+               ```bash
+               xattr -dr com.apple.quarantine /Applications/MissionTidy.app
+               ```
+            3. Open it and enable it in **System Settings → Privacy & Security → Accessibility**.
