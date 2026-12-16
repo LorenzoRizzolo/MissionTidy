@@ -3,8 +3,15 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-swift build -c release
-BIN="$(swift build -c release --show-bin-path)/MissionTidy"
+# Universal binary (Apple Silicon + Intel): build each architecture, then merge.
+BINS=()
+for ARCH in arm64 x86_64; do
+  swift build -c release --triple "$ARCH-apple-macosx13.0"
+  BINS+=("$(swift build -c release --triple "$ARCH-apple-macosx13.0" --show-bin-path)/MissionTidy")
+done
+mkdir -p build
+BIN="build/MissionTidy-universal"
+lipo -create "${BINS[@]}" -output "$BIN"
 
 APP="build/MissionTidy.app"
 rm -rf "$APP"

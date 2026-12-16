@@ -43,6 +43,7 @@ MissionTidy adds the missing buttons. It is a tiny menu bar app: no Dock icon, n
 - **Readable layout:** the buttons sit centred, just above the window title, so they stay visible even when thumbnails overlap
 - **Multi-display aware**
 - **Lightweight:** native Swift + AppKit, ~200 KB, zero dependencies
+- **Universal:** runs natively on Apple Silicon and Intel Macs
 - **Private:** needs only the Accessibility permission, not Screen Recording, and never touches the network
 - **Launch at login** toggle in the menu
 - **English and Italian** UI, following your system language
