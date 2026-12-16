@@ -4,6 +4,19 @@ enum OverlayButton {
     case close, minimize
 }
 
+/// Where the buttons sit on a thumbnail; chosen by the user from the menu bar.
+enum OverlayPosition: String, CaseIterable {
+    case topLeft, center, topRight
+
+    private static let defaultsKey = "buttonPosition"
+
+    static var current: OverlayPosition = {
+        UserDefaults.standard.string(forKey: defaultsKey).flatMap(OverlayPosition.init(rawValue:)) ?? .center
+    }() {
+        didSet { UserDefaults.standard.set(current.rawValue, forKey: defaultsKey) }
+    }
+}
+
 /// Geometry of the buttons drawn over a thumbnail, in global top-left-origin coordinates.
 struct OverlayLayout {
     static let diameter: CGFloat = 30
@@ -16,12 +29,28 @@ struct OverlayLayout {
     /// plus a small margin: the buttons sit just above it.
     static let titleClearance: CGFloat = 16
 
-    /// Buttons side by side, horizontally centred, just above the window title shown in the
-    /// middle of the thumbnail, so they stay visible even when thumbnails overlap.
-    init(thumbnail frame: CGRect) {
+    /// Inset from the thumbnail's edges when the buttons sit in a corner.
+    static let cornerInset: CGFloat = 8
+
+    /// Buttons side by side. `.center`: horizontally centred, just above the window title shown
+    /// in the middle of the thumbnail, so they stay visible even when thumbnails overlap.
+    /// `.topLeft` / `.topRight`: in the thumbnail's top corner.
+    init(thumbnail frame: CGRect, position: OverlayPosition = .current) {
         let d = Self.diameter
-        let x = frame.midX - (2 * d + Self.gap) / 2
-        let y = max(frame.minY + 4, frame.midY - Self.titleClearance - d)
+        let width = 2 * d + Self.gap
+        let x: CGFloat
+        let y: CGFloat
+        switch position {
+        case .center:
+            x = frame.midX - width / 2
+            y = max(frame.minY + 4, frame.midY - Self.titleClearance - d)
+        case .topLeft:
+            x = frame.minX + Self.cornerInset
+            y = frame.minY + Self.cornerInset
+        case .topRight:
+            x = frame.maxX - Self.cornerInset - width
+            y = frame.minY + Self.cornerInset
+        }
         close = CGRect(x: x, y: y, width: d, height: d)
         minimize = close.offsetBy(dx: d + Self.gap, dy: 0)
     }

@@ -217,6 +217,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(info)
         }
 
+        let positionItem = NSMenuItem(title: L.buttonPosition, action: nil, keyEquivalent: "")
+        let positionMenu = NSMenu()
+        for position in OverlayPosition.allCases {
+            let option = item(L.positionName(position), #selector(selectButtonPosition(_:)))
+            option.representedObject = position.rawValue
+            option.state = position == OverlayPosition.current ? .on : .off
+            positionMenu.addItem(option)
+        }
+        positionItem.submenu = positionMenu
+        menu.addItem(positionItem)
+
         menu.addItem(.separator())
         let login = item(L.launchAtLogin, #selector(toggleLaunchAtLogin))
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
@@ -234,6 +245,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func toggleEnabled() { setEnabled(!enabled) }
+
+    @objc private func selectButtonPosition(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String,
+              let position = OverlayPosition(rawValue: raw) else { return }
+        OverlayPosition.current = position
+    }
 
     @objc private func openAccessibilitySettings() {
         _ = AX.isTrusted(prompt: true)

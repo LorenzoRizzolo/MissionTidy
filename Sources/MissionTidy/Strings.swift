@@ -18,6 +18,14 @@ enum L {
                "  ● yellow / ⌘M  minimize window",
                "  ⌘Q  quit the window's app"]
     }
+    static var buttonPosition: String { t("Button position", "Posizione pulsanti") }
+    static func positionName(_ p: OverlayPosition) -> String {
+        switch p {
+        case .topLeft: return t("Top left", "In alto a sinistra")
+        case .center: return t("Center", "Al centro")
+        case .topRight: return t("Top right", "In alto a destra")
+        }
+    }
     static var launchAtLogin: String { t("Launch at login", "Apri al login") }
     static var diagnostics: String {
         t("Diagnostics: record on next Mission Control opening", "Diagnostica: registra alla prossima apertura di Mission Control")

@@ -40,7 +40,7 @@ MissionTidy adds the missing buttons. It is a tiny menu bar app: no Dock icon, n
   | <kbd>⌘</kbd> <kbd>M</kbd> | Minimize window |
   | <kbd>⌘</kbd> <kbd>Q</kbd> | Quit the window's app |
 
-- **Readable layout:** the buttons sit centred, just above the window title, so they stay visible even when thumbnails overlap
+- **Configurable layout:** by default the buttons sit centred, just above the window title, so they stay visible even when thumbnails overlap; from the menu bar (**Button position**) you can move them to the top-left or top-right corner instead
 - **Multi-display aware**
 - **Lightweight:** native Swift + AppKit, ~200 KB, zero dependencies
 - **Universal:** runs natively on Apple Silicon and Intel Macs
@@ -177,7 +177,8 @@ scripts/build-app.sh              builds and signs MissionTidy.app
 - [x] Downloadable build on GitHub Releases
 - [ ] Signed & notarized build
 - [ ] Homebrew cask
-- [ ] Configurable shortcuts and button position
+- [ ] Configurable shortcuts
+- [x] Configurable button position
 - [ ] Hide app (<kbd>⌘</kbd> <kbd>H</kbd>) and full-screen toggle
 - [ ] More localizations
 
