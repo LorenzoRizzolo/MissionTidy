@@ -21,6 +21,7 @@ enum WindowResolver {
     static func resolve(_ target: Thumbnail, among thumbnails: [Thumbnail]) -> AppWindow? {
         let windows = allWindows()
         guard !windows.isEmpty else { return nil }
+        if let id = target.windowID, let exact = windows.first(where: { $0.windowID == id }) { return exact }
 
         let onScreen = onScreenWindowIDs()
         func visible(_ list: [AppWindow]) -> [AppWindow] {
@@ -114,7 +115,7 @@ enum WindowResolver {
         return result
     }
 
-    private static func onScreenWindowIDs() -> Set<CGWindowID> {
+    static func onScreenWindowIDs() -> Set<CGWindowID> {
         guard let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
                 as? [[String: Any]] else { return [] }
         return Set(info.compactMap { ($0[kCGWindowNumber as String] as? NSNumber)?.uint32Value })

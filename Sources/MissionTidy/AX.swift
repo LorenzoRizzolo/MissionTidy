@@ -21,6 +21,14 @@ enum AX {
         (value(element, attribute) as? NSNumber)?.boolValue
     }
 
+    static func uint32(_ element: AXUIElement, _ attribute: String) -> UInt32? {
+        switch value(element, attribute) {
+        case let n as NSNumber: return n.uint32Value
+        case let s as String: return UInt32(s)
+        default: return nil
+        }
+    }
+
     static func element(_ element: AXUIElement, _ attribute: String) -> AXUIElement? {
         guard let v = value(element, attribute), CFGetTypeID(v) == AXUIElementGetTypeID() else { return nil }
         return (v as! AXUIElement)

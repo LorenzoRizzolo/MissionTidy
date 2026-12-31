@@ -54,7 +54,31 @@ enum Diagnostics {
         out += "monitor.isActive=\(monitor.isActive) thumbnails=\(monitor.thumbnails.count)\n"
         for t in monitor.thumbnails {
             let window = WindowResolver.resolve(t, among: monitor.thumbnails)
-            out += "  thumb id=\"\(t.identifier)\" \"\(t.title)\" \(t.frame) -> \(window.map { "\($0.bundleID) \"\($0.title)\" \($0.size)" } ?? "NOT RESOLVED")\n"
+            out += "  thumb id=\"\(t.identifier)\" wid=\(t.windowID.map(String.init) ?? "-") \"\(t.title)\" \(t.frame) -> \(window.map { "\($0.bundleID) \"\($0.title)\" \($0.size)" } ?? "NOT RESOLVED")\n"
+        }
+
+        // 0. Every window the apps expose, with Space-related state.
+        out += "\n--- App windows (AX) ---\n"
+        let onScreenIDs = Set(((CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+            as? [[String: Any]]) ?? []).compactMap { ($0[kCGWindowNumber as String] as? NSNumber)?.uint32Value })
+        for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular {
+            let appElement = AXUIElementCreateApplication(app.processIdentifier)
+            AXUIElementSetMessagingTimeout(appElement, 0.25)
+            for win in AX.elements(appElement, kAXWindowsAttribute) {
+                let id = AX.windowID(win)
+                let f = AX.frame(win).map { "(\(Int($0.minX)),\(Int($0.minY)) \(Int($0.width))x\(Int($0.height)))" } ?? "-"
+                out += "  \(app.bundleIdentifier ?? "?") \"\(AX.title(win))\" \(AX.subrole(win)) \(f) "
+                out += "id=\(id.map(String.init) ?? "-") onScreen=\(id.map { onScreenIDs.contains($0) } ?? false) "
+                out += "fullScreen=\(AX.bool(win, "AXFullScreen") ?? false) minimized=\(AX.bool(win, kAXMinimizedAttribute) ?? false)\n"
+            }
+        }
+        out += "\n--- CGWindowList (all, layer 0) ---\n"
+        if let info = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] {
+            for w in info where (w[kCGWindowLayer as String] as? Int ?? -1) == 0 {
+                let id = (w[kCGWindowNumber as String] as? NSNumber)?.uint32Value ?? 0
+                out += "  id=\(id) owner=\(w[kCGWindowOwnerName as String] ?? "") name=\(w[kCGWindowName as String] ?? "") "
+                out += "onScreen=\(onScreenIDs.contains(id)) bounds=\(w[kCGWindowBounds as String] ?? "")\n"
+            }
         }
 
         // 1. Tree

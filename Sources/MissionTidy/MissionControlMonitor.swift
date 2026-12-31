@@ -9,6 +9,8 @@ struct Thumbnail: Equatable {
     let identifier: String
     /// Global top-left-origin coordinates.
     let frame: CGRect
+    /// The real window behind the thumbnail ("wid" attribute, macOS 26+), when exposed.
+    var windowID: CGWindowID? = nil
 
     static func == (lhs: Thumbnail, rhs: Thumbnail) -> Bool {
         CFEqual(lhs.element, rhs.element) && lhs.frame == rhs.frame && lhs.title == rhs.title
@@ -173,10 +175,21 @@ final class MissionControlMonitor {
                 fresh += collectThumbnails(in: group)
             }
         }
+        fresh = visibleOnly(fresh)
         if fresh != thumbnails {
             thumbnails = fresh
             onThumbnailsChange?()
         }
+    }
+
+    /// Mission Control also exposes thumbnails of other Spaces (e.g. a full-screen or Split View
+    /// Space visited earlier), laid out over the current ones but not drawn. Their windows are not
+    /// on screen, so keep only thumbnails whose window is.
+    private func visibleOnly(_ thumbs: [Thumbnail]) -> [Thumbnail] {
+        guard thumbs.contains(where: { $0.windowID != nil }) else { return thumbs }
+        let onScreen = WindowResolver.onScreenWindowIDs()
+        let kept = thumbs.filter { t in t.windowID.map { onScreen.contains($0) } ?? true }
+        return kept.isEmpty ? thumbs : kept
     }
 
     private func setActive(_ active: Bool) {
@@ -195,7 +208,8 @@ final class MissionControlMonitor {
             if id.hasPrefix("mc.spaces") { return }   // Spaces bar / desktops, not windows
             if AX.role(element) == kAXButtonRole as String,
                let frame = AX.frame(element), frame.width > 30, frame.height > 30 {
-                result.append(Thumbnail(element: element, title: AX.title(element), identifier: id, frame: frame))
+                result.append(Thumbnail(element: element, title: AX.title(element), identifier: id, frame: frame,
+                                        windowID: AX.uint32(element, "wid")))
                 return
             }
             for child in AX.children(element) { walk(child, depth: depth + 1) }
